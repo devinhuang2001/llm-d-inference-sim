@@ -343,10 +343,13 @@ var _ = Describe("sglang engine", func() {
 		Expect(result.PromptFormatVersion).To(Equal(1))
 		Expect(result.Answers).To(HaveLen(3))
 		choice := result.Answers["team"]
-		Expect(choice.Choice).To(PointTo(Equal("billing")))
+		Expect(choice.Choice).NotTo(BeNil())
+		Expect(*choice.Choice).To(Equal("billing"))
 		Expect(choice.LabelMass).To(Equal(1.0))
 		Expect(choice.Probabilities["billing"]).To(BeNumerically("~", 0.585786, 0.000001))
-		Expect(result.Answers["level"].Score).To(PointTo(BeNumerically("~", 0.414214, 0.000001)))
+		score := result.Answers["level"].Score
+		Expect(score).NotTo(BeNil())
+		Expect(*score).To(BeNumerically("~", 0.414214, 0.000001))
 		Expect(result.Answers["urgent"].Choice).To(BeNil())
 		Expect(result.Answers["urgent"].Probabilities).To(HaveKey("yes"))
 		promptTokens := 0

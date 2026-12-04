@@ -118,7 +118,7 @@ func (d *DecisionRequest) parseSGLangSystemOne(data []byte) error {
 		return systemOneSchemaError("too_short", "Questions must not be empty", "questions")
 	}
 	d.questions = make([]decisionQuestion, 0, len(questions))
-		for _, field := range questions {
+	for _, field := range questions {
 		q, err := parseSGLangSystemOneQuestion(field)
 		if err != nil {
 			return err
