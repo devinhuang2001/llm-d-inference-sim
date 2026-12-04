@@ -39,6 +39,7 @@ type DecisionProtocol int
 const (
 	SystemOneProtocol DecisionProtocol = iota
 	DecisionsProtocol
+	SGLangSystemOneProtocol
 )
 
 const (
@@ -71,6 +72,9 @@ type DecisionRequest struct {
 }
 
 func (d *DecisionRequest) Unmarshal(data []byte) error {
+	if d.Protocol == SGLangSystemOneProtocol {
+		return d.parseSGLangSystemOne(data)
+	}
 	var controls struct {
 		Stream               bool              `json:"stream"`
 		Images               []json.RawMessage `json:"images"`
@@ -94,6 +98,13 @@ func (d *DecisionRequest) Unmarshal(data []byte) error {
 }
 
 func (d *DecisionRequest) Validate(_ *ToolsValidator) *api.Error {
+	if d.Protocol == SGLangSystemOneProtocol {
+		if err := d.validateSGLangSystemOne(); err != nil {
+			apiErr := api.NewError(err.Error(), fasthttp.StatusBadRequest, nil)
+			return &apiErr
+		}
+		return nil
+	}
 	var err error
 	if d.unsupportedControls {
 		err = errors.New("decision simulation does not support streaming, media inputs, or return_prompt_token_ids")

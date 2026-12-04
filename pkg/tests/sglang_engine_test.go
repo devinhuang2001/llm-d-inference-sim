@@ -237,6 +237,66 @@ var _ = Describe("sglang engine", func() {
 		Entry("completions derender", http.MethodPost, "/v1/completions/derender"),
 	)
 
+	It("Should serve System One with SGLang's response shape and served model", func() {
+		body := `{"model":"a-different-name","state":"test","questions":{
+			"choice":{"type":"choice","criteria":{"first":null,"second":"other"}},
+			"score":{"type":"score","criteria":[{"label":"low"},"high"]},
+			"noul":{"type":"noul","instructions":"Is this a test?"}}}`
+		resp, err := client.Post(baseURL+"/systemone", "application/json", strings.NewReader(body))
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { Expect(resp.Body.Close()).To(Succeed()) }()
+		Expect(resp.StatusCode).To(Equal(http.StatusOK))
+		var result map[string]json.RawMessage
+		Expect(json.NewDecoder(resp.Body).Decode(&result)).To(Succeed())
+		Expect(result).To(HaveLen(3))
+		Expect(string(result["model"])).To(Equal(fmt.Sprintf("%q", common.TestModelName)))
+		var usage api.DecisionUsage
+		Expect(json.Unmarshal(result["usage"], &usage)).To(Succeed())
+		Expect(usage.InputTokens).To(BeNumerically(">", 0))
+		Expect(usage.OutputTokens).To(BeZero())
+		var answers map[string]map[string]json.RawMessage
+		Expect(json.Unmarshal(result["answers"], &answers)).To(Succeed())
+		Expect(answers).To(HaveLen(3))
+		Expect(string(answers["choice"]["choice"])).To(Equal(`"first"`))
+		Expect(string(answers["score"]["legend"])).To(MatchJSON(`{"0":{"label":"low"},"1":"high"}`))
+		Expect(answers["noul"]).To(HaveKey("noul"))
+		Expect(answers["noul"]).NotTo(HaveKey("probabilities"))
+		Expect(answers["noul"]).NotTo(HaveKey("confidence"))
+	})
+
+	DescribeTable("Should reject System One schema errors with a detail list",
+		func(body string) {
+			resp, err := client.Post(baseURL+"/systemone", "application/json", strings.NewReader(body))
+			Expect(err).NotTo(HaveOccurred())
+			defer func() { Expect(resp.Body.Close()).To(Succeed()) }()
+			Expect(resp.StatusCode).To(Equal(http.StatusUnprocessableEntity))
+			var result struct {
+				Detail []map[string]json.RawMessage `json:"detail"`
+			}
+			Expect(json.NewDecoder(resp.Body).Decode(&result)).To(Succeed())
+			Expect(result.Detail).NotTo(BeEmpty())
+			Expect(result.Detail[0]).To(HaveKey("type"))
+			Expect(result.Detail[0]).To(HaveKey("loc"))
+			Expect(result.Detail[0]).To(HaveKey("msg"))
+			Expect(result.Detail[0]).NotTo(HaveKey("input"))
+		},
+		Entry("missing model", `{"state":"x","questions":{"q":{"type":"choice","criteria":{"a":null}}}}`),
+		Entry("refused field", `{"model":"m","state":"x","temperature":1,"questions":{"q":{"type":"choice","criteria":{"a":null}}}}`),
+		Entry("unknown question field", `{"model":"m","state":"x","questions":{"q":{"type":"choice","criteria":{"a":null},"typo":1}}}`),
+		Entry("empty noul question", `{"model":"m","state":"x","questions":{"q":{"type":"noul"}}}`),
+	)
+
+	It("Should reject System One images with SGLang's 400 error object", func() {
+		body := `{"model":"m","state":"x","images":["image.png"],"questions":{"q":{"type":"choice","criteria":{"a":null}}}}`
+		resp, err := client.Post(baseURL+"/systemone", "application/json", strings.NewReader(body))
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { Expect(resp.Body.Close()).To(Succeed()) }()
+		Expect(resp.StatusCode).To(Equal(http.StatusBadRequest))
+		var result map[string]json.RawMessage
+		Expect(json.NewDecoder(resp.Body).Decode(&result)).To(Succeed())
+		Expect(string(result["object"])).To(Equal(`"error"`))
+	})
+
 	It("Should serve the routes sglang has: /tokenize and /v1/messages/count_tokens", func() {
 		for path, body := range map[string]string{
 			"/tokenize": `{"model":"` + common.TestModelName + `","prompt":"hi"}`,

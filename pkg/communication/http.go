@@ -182,6 +182,11 @@ func (c *Communication) HandleSystemOne(ctx *fasthttp.RequestCtx) {
 	c.handleDecision(ctx, endpoint.SystemOneProtocol)
 }
 
+// HandleSGLangSystemOne serves the SGLang-specific System One wire contract.
+func (c *Communication) HandleSGLangSystemOne(ctx *fasthttp.RequestCtx) {
+	c.handleDecision(ctx, endpoint.SGLangSystemOneProtocol)
+}
+
 func (c *Communication) HandleDecisions(ctx *fasthttp.RequestCtx) {
 	c.handleDecision(ctx, endpoint.DecisionsProtocol)
 }
@@ -369,6 +374,17 @@ func (c *Communication) handleHTTP(req endpoint.Request, respBuilder responseBui
 	}
 
 	if err := req.Unmarshal(ctx.Request.Body()); err != nil {
+		var schemaErr *endpoint.SystemOneSchemaError
+		if errors.As(err, &schemaErr) {
+			// Schema failures precede simulation and use FastAPI's detail envelope.
+			body, _ := json.Marshal(struct {
+				Detail []*endpoint.SystemOneSchemaError `json:"detail"`
+			}{Detail: []*endpoint.SystemOneSchemaError{schemaErr}})
+			ctx.SetStatusCode(fasthttp.StatusUnprocessableEntity)
+			ctx.SetContentType("application/json")
+			ctx.SetBody(body)
+			return
+		}
 		c.logger.Error(err, "failed to read and parse request body")
 		errToSend := api.NewError("Failed to read and parse request body, "+err.Error(), fasthttp.StatusBadRequest, nil)
 		c.sendError(ctx, &errToSend, false)
