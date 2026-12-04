@@ -32,9 +32,9 @@ import (
 // SGLangSystemOneSchemaError is one entry in SGLang's FastAPI validation detail list.
 // The simulator reports the first invalid field without echoing its input.
 type SGLangSystemOneSchemaError struct {
-	Type string   `json:"type"`
+	Type string `json:"type"`
 	Loc  []any  `json:"loc"`
-	Msg  string   `json:"msg"`
+	Msg  string `json:"msg"`
 }
 
 func (e *SGLangSystemOneSchemaError) Error() string { return e.Msg }

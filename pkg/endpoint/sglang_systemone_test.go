@@ -21,13 +21,14 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 )
 
 func TestSGLangSystemOneChoiceLimits(t *testing.T) {
 	for _, count := range []int{1, 255, 256} {
-		t.Run(fmt.Sprint(count), func(t *testing.T) {
+		t.Run(strconv.Itoa(count), func(t *testing.T) {
 			options := make([]string, count)
 			for i := range options {
 				options[i] = fmt.Sprintf(`"option-%03d":null`, count-i)
@@ -65,7 +66,7 @@ func TestSGLangSystemOneChoiceLimits(t *testing.T) {
 
 func TestSGLangSystemOneScoreLimits(t *testing.T) {
 	for _, count := range []int{1, 10, 11} {
-		t.Run(fmt.Sprint(count), func(t *testing.T) {
+		t.Run(strconv.Itoa(count), func(t *testing.T) {
 			levels := make([]json.RawMessage, count)
 			for i := range levels {
 				levels[i] = json.RawMessage(`{"level":"description"}`)
