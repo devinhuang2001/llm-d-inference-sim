@@ -702,7 +702,7 @@ curl http://localhost:8000/v1/decisions \
 
 With `--engine sglang`, send a `model`, a `state` (string, object, or array), and a `questions` object to `POST /v1/systemone`. Choice questions accept 1 to 255 options. Score questions accept 1 to 10 levels. The response contains the served model name, answers keyed by question ID, and usage with `output_tokens: 0`.
 
-The simulator models ordinary answer labels with a synthetic `x_label_mass` of 1. Schema errors return HTTP 422 with a `detail` array containing the first validation error. Images require a multimodal model and return HTTP 400 in the simulator.
+SGLang preserves the request's question order in the answers object and omits `x_label_mass`. Choice and score confidence equals the highest synthetic label probability times the simulated label mass (1). Schema errors return HTTP 422 with a `detail` array whose first entry contains `type`, `loc`, and `msg`. Images require a multimodal model and return HTTP 400 in the simulator.
 
 ```bash
 curl http://localhost:8000/v1/systemone \
