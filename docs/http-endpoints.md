@@ -480,6 +480,24 @@ Structure of requests/responses
     - **response**
         - answers (object keyed by question ID, in request order)
         - usage
+- `/v1/systemone` with `--engine sglang`
+    - **request** (`Content-Type: application/json`)
+        - model (required string)
+        - state (required string, object, or array)
+        - questions (required nonempty object keyed by question ID)
+            - type (`choice`, `score`, or `noul`)
+            - instructions (optional string, object, or array)
+            - criteria (`choice`: object of 1–255 option names and descriptions; `score`: array of 1–10 level descriptions; `noul`: optional object with `true` and/or `false` descriptions; a noul question needs nonblank instructions or a description)
+        - chat_template_kwargs (optional object)
+        - images (optional array of URL strings or image URL objects; nonempty input requires a multimodal model)
+    - **response**
+        - model (served model name)
+        - answers (object keyed by question ID, in request order)
+            - type
+            - `choice`: choice, confidence, probabilities
+            - `score`: score, confidence, legend, probabilities
+            - `noul`: noul
+        - usage (input_tokens, output_tokens; output_tokens is always 0)
 - `/v1/decisions`
     - **request**
         - model (required)
